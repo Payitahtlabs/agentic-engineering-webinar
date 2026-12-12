@@ -339,6 +339,7 @@ button {
 .table {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   gap: var(--space-4);
   width: min(100%, 1040px);

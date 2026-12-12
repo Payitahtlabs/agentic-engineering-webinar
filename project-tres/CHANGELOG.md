@@ -24,3 +24,4 @@
 - Leicht spielt zufällig, Mittel verhält sich wie bisher, Schwer greift Gegner mit wenigen Karten gezielt an.
 - Die gewählte Stufe steht während der Partie im Spielkopf und bleibt bei „Neue Runde“ erhalten.
 - Die Stapel-Regel (Zieh zwei vor Farbwahl + zieh vier) gilt in allen Stufen unverändert.
+- Schmale Bildschirme (375 px) scrollen nicht mehr seitlich; die Handkartenanzeige bleibt vollständig sichtbar.
