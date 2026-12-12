@@ -29,6 +29,9 @@ Legende: `[x]` geprüft und bestanden · `[ ]` offen oder noch nicht abschließe
 - [x] **1–3 Bots:** Vor Spielstart wählbar (Default 2).
 - [x] **Bots ohne Cheating:** Bot-Entscheidungen lesen nur die eigene Hand; bei offener Strafe
   wird gestapelt, wenn möglich, sonst die Strafe genommen.
+- [x] **Bot-Anzeige:** Rückseitenzahl entspricht dem Kartenzähler (max. 7 Rückseiten als Vorschau),
+  Zähler nennt die tatsächliche Anzahl.
+- [x] **Gesperrte Aktionen:** „Karte ziehen“ ist ausgegraut, wenn der Zug es nicht erlaubt.
 - [x] **Architektur:** Klassische `<script src>`-Einbindung, keine ES-Module, ein zentrales
   `game`-Objekt, Template-Funktionen, Konstanten statt Magic Numbers.
 

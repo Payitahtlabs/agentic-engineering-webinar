@@ -11,3 +11,4 @@
 - 1–3 Bots mit legalen Zügen, Stapel-Verhalten und Farbwahl nur aus eigener Hand.
 - Regel-Overlay „Wie spielt man?“ und handfreundliches, responsives Filz-Tisch-Design.
 - Automatische Anzeige-Sortierung der eigenen Hand nach Farbe und Wert.
+- Klare Bot-Kartenrückseiten ohne doppelt wirkende Innenkante; gesperrter „Karte ziehen“-Button ist sichtbar ausgegraut.

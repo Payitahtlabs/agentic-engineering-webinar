@@ -268,8 +268,15 @@ button {
 
 .btn:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.6;
+  filter: grayscale(1);
   box-shadow: none;
+}
+
+.btn--primary:disabled {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--text-muted);
 }
 
 .btn:active:not(:disabled) {
@@ -644,20 +651,12 @@ button {
   background:
     repeating-linear-gradient(
       45deg,
-      rgba(255, 255, 255, 0.06) 0 6px,
+      rgba(255, 255, 255, 0.07) 0 6px,
       rgba(255, 255, 255, 0) 6px 12px
     ),
     linear-gradient(160deg, #1d4b79, #122c47);
   border-color: rgba(246, 239, 223, 0.75);
   color: rgba(246, 239, 223, 0.75);
-}
-
-.card--back::after {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border: 1px solid rgba(246, 239, 223, 0.28);
-  border-radius: 7px;
 }
 
 .card__back-mark {

@@ -72,6 +72,10 @@ function renderCardBack() {
   `;
 }
 
+function cardCountLabel(count) {
+  return count === 1 ? "1 Karte" : `${count} Karten`;
+}
+
 function renderOpponent(player, isActive) {
   const fanCount = Math.min(player.hand.length, CARD_BACK_FAN_LIMIT);
   const backs = Array.from({ length: fanCount }, () => renderCardBack()).join("");
@@ -80,7 +84,7 @@ function renderOpponent(player, isActive) {
     <article class="opponent${isActive ? " opponent--active" : ""}">
       <div class="opponent__meta">
         <span class="opponent__name">${player.name}</span>
-        <span class="opponent__count">${player.hand.length} Karten</span>
+        <span class="opponent__count">${cardCountLabel(player.hand.length)}</span>
         ${isActive ? '<span class="opponent__turn">am Zug</span>' : ""}
       </div>
       <div class="opponent__fan">${backs}</div>
@@ -223,7 +227,7 @@ function renderGame(state) {
 
   const human = state.players[HUMAN_PLAYER_INDEX];
   document.getElementById("hand").innerHTML = renderHand(state);
-  document.getElementById("hand-count").textContent = `${human.hand.length} Karten`;
+  document.getElementById("hand-count").textContent = cardCountLabel(human.hand.length);
   document.getElementById("controls").innerHTML = renderControls(state);
   document.getElementById("status-text").textContent = buildStatusText(state);
 
