@@ -49,7 +49,7 @@
       <section class="screen game-screen" id="game-screen" aria-labelledby="game-title" hidden>
         <header class="game-header">
           <h1 class="brand brand--small" id="game-title">tres<span class="brand__dot" aria-hidden="true">.</span></h1>
-          <p class="game-header__status" id="status-text" aria-live="polite"></p>
+          <p class="game-header__status" id="status-text" aria-live="polite" tabindex="-1"></p>
           <div class="game-header__actions">
             <button class="btn btn--ghost btn--small" id="game-rules-button" type="button">
               Wie spielt man?
@@ -67,15 +67,34 @@
             </div>
 
             <div class="pile-block pile-block--discard">
-              <div class="pile" id="discard-pile" aria-hidden="true"></div>
+              <div class="pile" id="discard-pile"></div>
               <span class="pile-label">Ablage</span>
             </div>
 
             <div class="table-info">
               <div class="current-color" id="current-color"></div>
-              <div class="direction" id="direction" aria-hidden="true"></div>
+              <div class="direction" id="direction"></div>
             </div>
           </section>
+
+          <div class="tres-banner" id="tres-banner" role="alert" hidden>
+            <div class="tres-banner__copy">
+              <strong>Nur noch eine Karte!</strong>
+              <span>Ruf „Tres!“, bevor der Countdown abläuft.</span>
+            </div>
+            <button
+              class="btn btn--primary tres-banner__button"
+              id="tres-button"
+              type="button"
+              onclick="handleTresCall()"
+            >
+              Tres! rufen
+            </button>
+            <span class="tres-banner__countdown" id="tres-countdown" aria-hidden="true">3 s</span>
+            <div class="tres-banner__progress" aria-hidden="true">
+              <span id="tres-progress"></span>
+            </div>
+          </div>
 
           <section class="hand-area" aria-labelledby="hand-heading">
             <div class="hand-area__head">
@@ -132,6 +151,13 @@
             <p>
               Ziehen ist nur erlaubt, wenn keine Karte passt. Passt die gezogene Karte, darfst du
               sie sofort legen — sonst endet dein Zug.
+            </p>
+          </section>
+          <section class="rules__block">
+            <h3>„Tres!“</h3>
+            <p>
+              Legst du deine vorletzte Karte, hast du <strong>3 Sekunden</strong>, um „Tres!“ zu
+              rufen. Läuft der Countdown ab, ziehst du 2 Strafkarten.
             </p>
           </section>
         </div>

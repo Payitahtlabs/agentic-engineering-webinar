@@ -119,13 +119,17 @@ function renderHand(state) {
   const isHumanTurn =
     state.phase === PHASES.PLAYING &&
     state.players[state.currentPlayerIndex] === human;
+  const isTresPending = Boolean(state.tres);
 
   return sortHandForDisplay(human.hand)
     .map((card) => {
       const onlyDrawnCardAllowed =
         state.drawnCardId !== null && card.id !== state.drawnCardId;
       const playable =
-        isHumanTurn && !onlyDrawnCardAllowed && isPlayable(state, card);
+        isHumanTurn &&
+        !isTresPending &&
+        !onlyDrawnCardAllowed &&
+        isPlayable(state, card);
       return renderCard(card, {
         playable,
         disabled: !playable,
@@ -137,6 +141,7 @@ function renderHand(state) {
 
 function renderControls(state) {
   if (state.phase !== PHASES.PLAYING) return "";
+  if (state.tres) return "";
 
   const human = state.players[HUMAN_PLAYER_INDEX];
   const isHumanTurn = state.players[state.currentPlayerIndex] === human;
@@ -169,27 +174,54 @@ function renderControls(state) {
 
 function buildStatusText(state) {
   if (state.phase === PHASES.ROUND_OVER) {
+    if (state.lastAction) return state.lastAction;
     return state.winnerIndex === HUMAN_PLAYER_INDEX
       ? "Du hast gewonnen!"
       : `${state.players[state.winnerIndex].name} gewinnt.`;
   }
 
   const player = getCurrentPlayer(state);
+  let turnText;
 
-  if (state.pendingDraw > 0) {
-    if (player.isBot) {
-      return `${player.name} reagiert auf ${state.pendingDraw} Strafkarten …`;
+  if (state.tres) {
+    turnText = "Ruf jetzt „Tres!“ — sonst 2 Strafkarten.";
+  } else if (state.pendingDraw > 0) {
+    turnText = player.isBot
+      ? `${player.name} reagiert auf ${state.pendingDraw} Strafkarten …`
+      : `Offene Strafe: ${state.pendingDraw} Karten. Stapel eine Draw-Karte oder nimm die Strafe auf.`;
+  } else if (player.isBot) {
+    turnText = `${player.name} ist dran …`;
+  } else if (state.drawnCardId) {
+    turnText = "Die gezogene Karte passt. Lege sie oder beende deinen Zug.";
+  } else {
+    turnText = "Du bist dran.";
+  }
+
+  return state.lastAction ? `${state.lastAction} ${turnText}` : turnText;
+}
+
+function renderTresBanner(state) {
+  const banner = document.getElementById("tres-banner");
+  const isOpen = Boolean(state.tres);
+  banner.hidden = !isOpen;
+  if (isOpen) {
+    const button = document.getElementById("tres-button");
+    if (button && document.activeElement !== button) {
+      button.focus({ preventScroll: true });
     }
-    return `Offene Strafe: ${state.pendingDraw} Karten. Stapel eine Draw-Karte oder nimm die Strafe auf.`;
   }
+}
 
-  if (player.isBot) {
-    return `${player.name} ist dran …`;
+function updateTresCountdown(remainingMs) {
+  const countdown = document.getElementById("tres-countdown");
+  const progress = document.getElementById("tres-progress");
+  if (countdown) {
+    countdown.textContent = `${Math.max(0, Math.ceil(remainingMs / 1000))} s`;
   }
-  if (state.drawnCardId) {
-    return "Die gezogene Karte passt. Lege sie oder beende deinen Zug.";
+  if (progress) {
+    const ratio = Math.max(0, Math.min(1, remainingMs / 3000));
+    progress.style.transform = `scaleX(${ratio})`;
   }
-  return "Du bist dran.";
 }
 
 function renderWinner(state) {
@@ -217,19 +249,23 @@ function renderGame(state) {
   document.getElementById("draw-pile-label").textContent =
     `Nachziehstapel · ${state.drawPile.length}`;
 
-  document.getElementById("discard-pile").innerHTML = renderCard(getTopCard(state), {
-    tag: "div",
-  });
+  const topCard = getTopCard(state);
+  document.getElementById("discard-pile").innerHTML =
+    renderCard(topCard, { tag: "div" }) +
+    `<span class="visually-hidden">Oberste Ablagekarte: ${cardAriaLabel(topCard)}</span>`;
 
   document.getElementById("current-color").innerHTML = renderColorChip(state.currentColor);
   document.getElementById("direction").textContent =
-    state.direction === 1 ? "Richtung ↻" : "Richtung ↺";
+    state.direction === 1
+      ? "Richtung: im Uhrzeigersinn ↻"
+      : "Richtung: gegen den Uhrzeigersinn ↺";
 
   const human = state.players[HUMAN_PLAYER_INDEX];
   document.getElementById("hand").innerHTML = renderHand(state);
   document.getElementById("hand-count").textContent = cardCountLabel(human.hand.length);
   document.getElementById("controls").innerHTML = renderControls(state);
   document.getElementById("status-text").textContent = buildStatusText(state);
+  renderTresBanner(state);
 
   const winnerOverlay = document.getElementById("winner-overlay");
   if (state.phase === PHASES.ROUND_OVER) {

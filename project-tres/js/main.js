@@ -6,11 +6,15 @@
 const BOT_MOVE_DELAY_MS = 800;
 const DRAW_PASS_DELAY_MS = 1200;
 const DEFAULT_BOT_COUNT = 2;
+const TRES_WINDOW_MS = 3000;
+const TRES_TICK_MS = 100;
 
 const app = {
   game: null,
   botCount: DEFAULT_BOT_COUNT,
   botTimer: null,
+  tresTimer: null,
+  tresTick: null,
 };
 
 function readSelectedBotCount() {
@@ -20,6 +24,7 @@ function readSelectedBotCount() {
 
 function startGame(botCount) {
   clearTimeout(app.botTimer);
+  clearTresWatchers();
   app.botCount = botCount;
   app.game = createGame(botCount);
   closeAllOverlays();
@@ -34,6 +39,7 @@ function newRound() {
 
 function backToStart() {
   clearTimeout(app.botTimer);
+  clearTresWatchers();
   app.game = null;
   closeAllOverlays();
   showScreen("start");
@@ -45,6 +51,7 @@ function restoreGameFocus(hadFocusInsideGame) {
   const target =
     document.querySelector("#hand .card--playable:not([disabled])") ||
     document.querySelector("#controls button:not([disabled])") ||
+    document.getElementById("status-text") ||
     document.getElementById("game-screen");
   if (target && typeof target.focus === "function") {
     target.focus({ preventScroll: true });
@@ -56,17 +63,62 @@ function focusWasInsideGame() {
   return Boolean(active && active.closest && active.closest("#game-screen"));
 }
 
+function clearTresWatchers() {
+  clearTimeout(app.tresTimer);
+  clearInterval(app.tresTick);
+  app.tresTimer = null;
+  app.tresTick = null;
+}
+
+/** Starts the 3-second countdown once the human reaches one card. */
+function startTresWatchers() {
+  const game = app.game;
+  if (!game || !game.tres || app.tresTimer) return;
+
+  const deadline = Date.now() + TRES_WINDOW_MS;
+  updateTresCountdown(TRES_WINDOW_MS);
+  app.tresTick = setInterval(() => {
+    updateTresCountdown(deadline - Date.now());
+  }, TRES_TICK_MS);
+
+  const button = document.getElementById("tres-button");
+  if (button) button.focus({ preventScroll: true });
+
+  app.tresTimer = setTimeout(() => {
+    if (app.game !== game || !game.tres) return;
+    failTres(game);
+    clearTresWatchers();
+    renderGame(game);
+    continueAfterHumanAction();
+  }, TRES_WINDOW_MS);
+}
+
+function handleTresCall() {
+  const game = app.game;
+  if (!game || !game.tres) return;
+
+  const result = callTres(game);
+  if (!result.ok) return;
+
+  clearTresWatchers();
+  renderGame(game);
+  restoreGameFocus(true);
+  continueAfterHumanAction();
+}
+
 /** Bot turns run one action at a time with a visible pause between moves. */
 function scheduleBotTurns() {
   clearTimeout(app.botTimer);
   const game = app.game;
   if (!game || game.phase !== PHASES.PLAYING) return;
+  if (game.tres) return;
 
   const player = getCurrentPlayer(game);
   if (!player.isBot) return;
 
   app.botTimer = setTimeout(() => {
     if (app.game !== game || game.phase !== PHASES.PLAYING) return;
+    if (game.tres) return;
     playBotTurn(game);
     renderGame(game);
     if (game.phase === PHASES.PLAYING) scheduleBotTurns();
@@ -74,9 +126,13 @@ function scheduleBotTurns() {
 }
 
 function continueAfterHumanAction() {
-  if (app.game && app.game.phase === PHASES.PLAYING) {
-    scheduleBotTurns();
+  const game = app.game;
+  if (!game || game.phase !== PHASES.PLAYING) return;
+  if (game.tres) {
+    startTresWatchers();
+    return;
   }
+  scheduleBotTurns();
 }
 
 function handleCardClick(cardId) {
@@ -199,6 +255,7 @@ function attachStaticListeners() {
   window.handleDraw = handleDraw;
   window.handleEndTurn = handleEndTurn;
   window.handleTakePenalty = handleTakePenalty;
+  window.handleTresCall = handleTresCall;
 }
 
 attachStaticListeners();
