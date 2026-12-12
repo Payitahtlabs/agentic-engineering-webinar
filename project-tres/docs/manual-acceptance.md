@@ -69,6 +69,13 @@ Legende: `[x]` geprüft und bestanden · `[ ]` offen oder noch nicht abschließe
   stehen; ein Reload setzt wieder auf Mittel (kein `localStorage`) — per Code-Prüfung bestätigt.
 - [ ] **Browser-Sichtprüfung:** Startbildschirm mit beiden Reglern, Label im Spielkopf, 375 px.
 
+## Spiel beenden
+
+- [x] **Abbruch:** „Spiel beenden“ im Spielkopf fragt „Runde wirklich abbrechen?“; Bestätigen
+  führt zum Startbildschirm und stoppt Bot- sowie „Tres!“-Timer; Abbrechen lässt die Runde laufen
+  — per Code-Prüfung bestätigt.
+- [ ] **Browser-Sichtprüfung:** Button und Rückfrage im echten Browser, auch bei 375 px.
+
 ## Durchgeführte Prüfungen (Epic 1–3)
 
 | Prüfung | Methode | Ergebnis |
