@@ -10,6 +10,14 @@ const MIN_BOTS = 1;
 const MAX_BOTS = 3;
 const HUMAN_PLAYER_INDEX = 0;
 const BOT_NAMES = ["Bot 1", "Bot 2", "Bot 3"];
+const TRES_HAND_SIZE = 1;
+const TRES_PENALTY_CARDS = 2;
+
+const BOT_ACTION_PRIORITY = Object.freeze([
+  CARD_TYPES.DRAW_TWO,
+  CARD_TYPES.SKIP,
+  CARD_TYPES.REVERSE,
+]);
 
 const PHASES = Object.freeze({
   PLAYING: "playing",
@@ -60,6 +68,9 @@ function createGame(botCount) {
     hasDrawnThisTurn: false,
     drawnCardId: null,
     selectedWildCardId: null,
+    tres: null,
+    lastAction: "",
+    actionHistory: [],
   };
 }
 
@@ -117,6 +128,66 @@ function canPlayAnyCard(state, player) {
   return player.hand.some((card) => isPlayable(state, card));
 }
 
+function playerVerb(player, botForm, humanForm) {
+  return player.isBot ? botForm : humanForm;
+}
+
+const ACTION_HISTORY_LENGTH = 2;
+
+/** Keeps the last two actions so consecutive bot moves stay visible. */
+function pushAction(state, message) {
+  state.lastAction = message;
+  state.actionHistory.push(message);
+  if (state.actionHistory.length > ACTION_HISTORY_LENGTH) {
+    state.actionHistory.shift();
+  }
+}
+
+function appendToLastAction(state, suffix) {
+  state.lastAction += suffix;
+  if (state.actionHistory.length > 0) {
+    state.actionHistory[state.actionHistory.length - 1] = state.lastAction;
+  }
+}
+
+/** Status line after a card was played, e.g. "Bot 1 legt Rot 7." */
+function describePlay(state, player, card, options) {
+  const settings = options || {};
+  const verb = playerVerb(player, "legt", "legst");
+  const actionVerb =
+    settings.stacked !== undefined
+      ? playerVerb(player, "stapelt", "stapelst")
+      : verb;
+  let message = `${player.name} ${actionVerb} ${cardShortLabel(card)}`;
+
+  if (settings.chosenColor) {
+    message += ` und wählt ${COLOR_INFO[settings.chosenColor].label}`;
+  }
+  if (settings.stacked) {
+    message += ` — ${state.pendingDraw} Strafkarten`;
+  }
+  if (settings.won) {
+    message += ` und ${playerVerb(player, "gewinnt", "gewinnst")} die Runde`;
+  }
+
+  pushAction(state, `${message}.`);
+}
+
+/**
+ * Opens the 3-second "Tres!" window for the human after the penultimate card.
+ * Bots call correctly on their own and only get a status message.
+ */
+function openTresIfNeeded(state, playerIndex) {
+  const player = state.players[playerIndex];
+  if (player.hand.length !== TRES_HAND_SIZE) return;
+
+  if (player.isBot) {
+    appendToLastAction(state, ` ${player.name} ruft Tres!`);
+  } else {
+    state.tres = { playerIndex };
+  }
+}
+
 /** One card from the draw pile; reshuffles the discard pile when empty. */
 function drawOneCard(state) {
   if (state.drawPile.length === 0) {
@@ -149,11 +220,15 @@ function playCard(state, cardId, chosenColor) {
   if (state.phase !== PHASES.PLAYING) {
     return { ok: false, reason: "round-over" };
   }
+  if (state.tres !== null) {
+    return { ok: false, reason: "tres-pending" };
+  }
   if (state.selectedWildCardId !== null && state.selectedWildCardId !== cardId) {
     return { ok: false, reason: "color-choice-pending" };
   }
 
   const player = getCurrentPlayer(state);
+  const playerIndex = state.currentPlayerIndex;
   const card = player.hand.find((candidate) => candidate.id === cardId);
   if (!card) {
     return { ok: false, reason: "not-in-hand" };
@@ -171,6 +246,7 @@ function playCard(state, cardId, chosenColor) {
   }
 
   const wasPenalty = state.pendingDraw > 0;
+  const chosenLabel = isWildCard(card) ? chosenColor : undefined;
   state.selectedWildCardId = null;
   state.drawnCardId = null;
   state.hasDrawnThisTurn = false;
@@ -182,18 +258,23 @@ function playCard(state, cardId, chosenColor) {
   // Playing the last card wins immediately; an open penalty expires.
   if (player.hand.length === 0) {
     state.phase = PHASES.ROUND_OVER;
-    state.winnerIndex = state.currentPlayerIndex;
+    state.winnerIndex = playerIndex;
     state.pendingDraw = 0;
     state.pendingTopType = null;
+    describePlay(state, player, card, { chosenColor: chosenLabel, won: true });
     return { ok: true, card, won: true };
   }
 
   if (wasPenalty) {
     state.pendingDraw += drawValue(card);
     state.pendingTopType = card.type;
+    describePlay(state, player, card, { chosenColor: chosenLabel, stacked: true });
     advanceTurn(state, 1);
+    openTresIfNeeded(state, playerIndex);
     return { ok: true, card, stacked: true };
   }
+
+  describePlay(state, player, card, { chosenColor: chosenLabel });
 
   switch (card.type) {
     case CARD_TYPES.SKIP:
@@ -218,6 +299,7 @@ function playCard(state, cardId, chosenColor) {
       break;
   }
 
+  openTresIfNeeded(state, playerIndex);
   return { ok: true, card };
 }
 
@@ -234,12 +316,39 @@ function chooseColor(state, color) {
   return playCard(state, cardId, color);
 }
 
+/** Human called "Tres!" in time. */
+function callTres(state) {
+  if (state.tres === null) return { ok: false, reason: "no-tres" };
+
+  const player = state.players[state.tres.playerIndex];
+  if (player.hand.length !== TRES_HAND_SIZE) {
+    state.tres = null;
+    return { ok: false, reason: "hand-changed" };
+  }
+
+  state.tres = null;
+  pushAction(state, "Tres! richtig gerufen.");
+  return { ok: true };
+}
+
+/** Countdown ran out: the human draws the penalty cards. */
+function failTres(state) {
+  if (state.tres === null) return { ok: false, reason: "no-tres" };
+
+  const player = state.players[state.tres.playerIndex];
+  state.tres = null;
+  const drawn = drawMany(state, player, TRES_PENALTY_CARDS);
+  pushAction(state, `Tres! vergessen — ${drawn.length} Strafkarten.`);
+  return { ok: true, drawn };
+}
+
 /**
  * Draws one card. Only allowed without an open penalty and when no card in
  * hand is playable. Returns whether the drawn card may be played immediately.
  */
 function drawCard(state) {
   if (state.phase !== PHASES.PLAYING) return { ok: false, reason: "round-over" };
+  if (state.tres !== null) return { ok: false, reason: "tres-pending" };
   if (state.selectedWildCardId !== null) return { ok: false, reason: "color-choice-pending" };
   if (state.pendingDraw > 0) return { ok: false, reason: "penalty-open" };
   if (state.hasDrawnThisTurn) return { ok: false, reason: "already-drawn" };
@@ -252,10 +361,18 @@ function drawCard(state) {
 
   if (card === null) {
     state.drawnCardId = null;
+    pushAction(
+      state,
+      `${player.name} ${playerVerb(player, "findet", "findest")} keine Karte zum Ziehen.`
+    );
     return { ok: true, card: null, playable: false };
   }
 
   player.hand.push(card);
+  pushAction(
+    state,
+    `${player.name} ${playerVerb(player, "zieht", "ziehst")} eine Karte.`
+  );
   const playable = isPlayable(state, card);
   state.drawnCardId = playable ? card.id : null;
   return { ok: true, card, playable };
@@ -263,6 +380,7 @@ function drawCard(state) {
 
 /** Ends the turn after drawing a card that cannot be played. */
 function endTurnAfterDraw(state) {
+  if (state.tres !== null) return { ok: false, reason: "tres-pending" };
   if (!state.hasDrawnThisTurn) return { ok: false, reason: "no-draw" };
   advanceTurn(state, 1);
   return { ok: true };
@@ -271,6 +389,7 @@ function endTurnAfterDraw(state) {
 /** The player takes the accumulated penalty cards and the turn ends. */
 function takePenalty(state) {
   if (state.phase !== PHASES.PLAYING) return { ok: false, reason: "round-over" };
+  if (state.tres !== null) return { ok: false, reason: "tres-pending" };
   if (state.selectedWildCardId !== null) return { ok: false, reason: "color-choice-pending" };
   if (state.pendingDraw === 0) return { ok: false, reason: "no-penalty" };
 
@@ -278,6 +397,10 @@ function takePenalty(state) {
   const amount = state.pendingDraw;
   const drawn = drawMany(state, player, amount);
 
+  pushAction(
+    state,
+    `${player.name} ${playerVerb(player, "nimmt", "nimmst")} ${drawn.length} Strafkarten auf.`
+  );
   state.pendingDraw = 0;
   state.pendingTopType = null;
   advanceTurn(state, 1);
@@ -300,11 +423,41 @@ function pickBotColor(player) {
 }
 
 /**
+ * Heuristic: play a non-wild action card first, then a number card in the
+ * color the bot holds most, and keep wild cards as the last resort.
+ */
+function chooseBotCard(player, playable) {
+  const actionCards = playable.filter(
+    (card) => !isWildCard(card) && card.type !== CARD_TYPES.NUMBER
+  );
+  if (actionCards.length > 0) {
+    return actionCards
+      .slice()
+      .sort(
+        (a, b) =>
+          BOT_ACTION_PRIORITY.indexOf(a.type) - BOT_ACTION_PRIORITY.indexOf(b.type)
+      )[0];
+  }
+
+  const numberCards = playable.filter((card) => card.type === CARD_TYPES.NUMBER);
+  if (numberCards.length > 0) {
+    const favoriteColor = pickBotColor(player);
+    const favoriteColorCards = numberCards.filter(
+      (card) => card.color === favoriteColor
+    );
+    return (favoriteColorCards.length > 0 ? favoriteColorCards : numberCards)[0];
+  }
+
+  return playable[0];
+}
+
+/**
  * Performs exactly one bot action. main.js calls this repeatedly with a
  * visible delay between turns.
  */
 function playBotTurn(state) {
   if (state.phase !== PHASES.PLAYING) return { ok: false, reason: "round-over" };
+  if (state.tres !== null) return { ok: false, reason: "tres-pending" };
   const player = getCurrentPlayer(state);
   if (!player.isBot) return { ok: false, reason: "not-a-bot" };
 
@@ -325,7 +478,7 @@ function playBotTurn(state) {
 
   const playable = player.hand.filter((card) => isPlayable(state, card));
   if (playable.length > 0) {
-    const card = playable[0];
+    const card = chooseBotCard(player, playable);
     const color = isWildCard(card) ? pickBotColor(player) : undefined;
     return playCard(state, card.id, color);
   }

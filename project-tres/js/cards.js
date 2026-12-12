@@ -106,6 +106,27 @@ function cardAriaLabel(card) {
   return `${colorLabel}e ${typeLabel}`;
 }
 
+/** Short label for status messages, e.g. "Rot 7", "Gelb Aussetzen", "Bunt +4". */
+function cardShortLabel(card) {
+  const colorLabel = COLOR_INFO[card.color].label;
+  switch (card.type) {
+    case CARD_TYPES.NUMBER:
+      return `${colorLabel} ${card.value}`;
+    case CARD_TYPES.SKIP:
+      return `${colorLabel} Aussetzen`;
+    case CARD_TYPES.REVERSE:
+      return `${colorLabel} Richtungswechsel`;
+    case CARD_TYPES.DRAW_TWO:
+      return `${colorLabel} +2`;
+    case CARD_TYPES.WILD:
+      return "Bunt";
+    case CARD_TYPES.WILD_DRAW_FOUR:
+      return "Bunt +4";
+    default:
+      return cardAriaLabel(card);
+  }
+}
+
 /** True when a card counts toward an open draw penalty. */
 function isDrawCard(card) {
   return card.type === CARD_TYPES.DRAW_TWO || card.type === CARD_TYPES.WILD_DRAW_FOUR;
