@@ -23,7 +23,7 @@ Legende: `[x]` geprüft und bestanden · `[ ]` offen oder noch nicht abschließe
   sonst endet der Zug. „Zug beenden“ ist in diesem Fall möglich.
 - [x] **Nachmischen:** Leerer Nachziehstapel wird aus dem Ablagestapel ohne oberste Karte neu
   gemischt; ist nichts mehr da, endet der Zug ohne Ziehen.
-- [x] **Rundenende:** Wer zuerst 0 Karten hat, gewinnt — auch mit Draw-Karte als letzter Karte
+- [x] **Rundenende:** Wer zuerst 0 Karten hat, gewinnt — auch mit Zieh-Karte als letzter Karte
   (Strafe verfällt). Gewinn-Screen mit „Neue Runde“ und „Spielerzahl ändern“.
 - [x] **Neue Runde:** Setzt den Zustand vollständig zurück, gleiche Bot-Anzahl.
 - [x] **1–3 Bots:** Vor Spielstart wählbar (Default 2).
@@ -42,7 +42,8 @@ Legende: `[x]` geprüft und bestanden · `[ ]` offen oder noch nicht abschließe
   Abweichung); Bots rufen automatisch.
 - [x] **Bot-Heuristik:** Sonderkarten bevorzugen, meistvertretene Farbe halten, Wild-Farbe
   bewusst wählen; Stacken bei offener Strafe (Draw Two vor Wild Draw Four).
-- [x] **Bot-Zug-Status:** Statuszeile meldet Aktionen im Klartext, z. B. „Bot 1 legt Rot 7.“
+- [x] **Bot-Zug-Status:** Statuszeile meldet die letzten beiden Aktionen im Klartext, z. B.
+  „Bot 1 legt Rot 7. Bot 2 zieht eine Karte.“
 - [x] **Accessibility:** Tastaturbedienung über native Buttons, sichtbarer Fokus,
   `aria-live`-Statuszeile, Farbsymbole zusätzlich zur Farbe, Ablage mit Screenreader-Text,
   Kontrast ≥ 4.5:1, Fokus springt beim Ruf-Fenster auf den „Tres!“-Button.

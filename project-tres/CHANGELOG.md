@@ -6,14 +6,14 @@
 - Startbildschirm mit Auswahl von 1–3 Bots (Default 2) und „Neue Runde“ / „Spielerzahl ändern“.
 - Kartenlegen nach Farbe, Zahl oder Symbol inkl. Wild/Wild Draw Four mit Farbwahl.
 - Sonderkarten: Aussetzen, Richtungswechsel, Zieh zwei, Wild Draw Four.
-- Stapelregel für Draw-Karten mit aufaddierten Strafen und „Draw Two nicht auf Wild Draw Four“.
+- Stapelregel für Zieh-Karten mit aufaddierten Strafen und „Draw Two nicht auf Wild Draw Four“.
 - Karten ziehen nur ohne passende Karte; Nachmischen des Ablagestapels; Rundenende mit Gewinn-Screen.
 - 1–3 Bots mit legalen Zügen, Stapel-Verhalten und Farbwahl nur aus eigener Hand.
 - Regel-Overlay „Wie spielt man?“ und handfreundliches, responsives Filz-Tisch-Design.
 - Automatische Anzeige-Sortierung der eigenen Hand nach Farbe und Wert.
 - Klare Bot-Kartenrückseiten ohne doppelt wirkende Innenkante; gesperrter „Karte ziehen“-Button ist sichtbar ausgegraut.
 - „Tres!“-Ruf: Nach der vorletzten Karte läuft ein 3-Sekunden-Countdown mit prominentem Ruf-Button; vergessen kostet 2 Strafkarten.
-- Bots spielen taktischer (Sonderkarten zuerst, eigene Hauptfarbe halten, Draw-Karten stapeln) und rufen „Tres!“ automatisch.
-- Statuszeile meldet Züge im Klartext, z. B. „Bot 1 legt Rot 7.“
+- Bots spielen taktischer (Sonderkarten zuerst, eigene Hauptfarbe halten, Zieh-Karten stapeln) und rufen „Tres!“ automatisch.
+- Statuszeile meldet die letzten beiden Züge im Klartext, z. B. „Bot 1 legt Rot 7. Bot 2 zieht eine Karte.“
 - Accessibility: Tastaturbedienung, `aria-live`-Ansagen, sichtbarer Fokus, Farbsymbole, Kontrast und eine beschriftete Ablage.
 - Design-Politur für Tres-Banner, Buttons, Overlays und mobile Ansicht.

@@ -70,6 +70,7 @@ function createGame(botCount) {
     selectedWildCardId: null,
     tres: null,
     lastAction: "",
+    actionHistory: [],
   };
 }
 
@@ -131,6 +132,24 @@ function playerVerb(player, botForm, humanForm) {
   return player.isBot ? botForm : humanForm;
 }
 
+const ACTION_HISTORY_LENGTH = 2;
+
+/** Keeps the last two actions so consecutive bot moves stay visible. */
+function pushAction(state, message) {
+  state.lastAction = message;
+  state.actionHistory.push(message);
+  if (state.actionHistory.length > ACTION_HISTORY_LENGTH) {
+    state.actionHistory.shift();
+  }
+}
+
+function appendToLastAction(state, suffix) {
+  state.lastAction += suffix;
+  if (state.actionHistory.length > 0) {
+    state.actionHistory[state.actionHistory.length - 1] = state.lastAction;
+  }
+}
+
 /** Status line after a card was played, e.g. "Bot 1 legt Rot 7." */
 function describePlay(state, player, card, options) {
   const settings = options || {};
@@ -151,7 +170,7 @@ function describePlay(state, player, card, options) {
     message += ` und ${playerVerb(player, "gewinnt", "gewinnst")} die Runde`;
   }
 
-  state.lastAction = `${message}.`;
+  pushAction(state, `${message}.`);
 }
 
 /**
@@ -163,7 +182,7 @@ function openTresIfNeeded(state, playerIndex) {
   if (player.hand.length !== TRES_HAND_SIZE) return;
 
   if (player.isBot) {
-    state.lastAction += ` ${player.name} ruft Tres!`;
+    appendToLastAction(state, ` ${player.name} ruft Tres!`);
   } else {
     state.tres = { playerIndex };
   }
@@ -308,7 +327,7 @@ function callTres(state) {
   }
 
   state.tres = null;
-  state.lastAction += " Tres! richtig gerufen.";
+  pushAction(state, "Tres! richtig gerufen.");
   return { ok: true };
 }
 
@@ -319,7 +338,7 @@ function failTres(state) {
   const player = state.players[state.tres.playerIndex];
   state.tres = null;
   const drawn = drawMany(state, player, TRES_PENALTY_CARDS);
-  state.lastAction += ` Tres! vergessen — ${drawn.length} Strafkarten.`;
+  pushAction(state, `Tres! vergessen — ${drawn.length} Strafkarten.`);
   return { ok: true, drawn };
 }
 
@@ -342,12 +361,18 @@ function drawCard(state) {
 
   if (card === null) {
     state.drawnCardId = null;
-    state.lastAction = `${player.name} ${playerVerb(player, "findet", "findest")} keine Karte zum Ziehen.`;
+    pushAction(
+      state,
+      `${player.name} ${playerVerb(player, "findet", "findest")} keine Karte zum Ziehen.`
+    );
     return { ok: true, card: null, playable: false };
   }
 
   player.hand.push(card);
-  state.lastAction = `${player.name} ${playerVerb(player, "zieht", "ziehst")} eine Karte.`;
+  pushAction(
+    state,
+    `${player.name} ${playerVerb(player, "zieht", "ziehst")} eine Karte.`
+  );
   const playable = isPlayable(state, card);
   state.drawnCardId = playable ? card.id : null;
   return { ok: true, card, playable };
@@ -372,7 +397,10 @@ function takePenalty(state) {
   const amount = state.pendingDraw;
   const drawn = drawMany(state, player, amount);
 
-  state.lastAction = `${player.name} ${playerVerb(player, "nimmt", "nimmst")} ${drawn.length} Strafkarten auf.`;
+  pushAction(
+    state,
+    `${player.name} ${playerVerb(player, "nimmt", "nimmst")} ${drawn.length} Strafkarten auf.`
+  );
   state.pendingDraw = 0;
   state.pendingTopType = null;
   advanceTurn(state, 1);

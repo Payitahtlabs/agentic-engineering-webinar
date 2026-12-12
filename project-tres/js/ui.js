@@ -154,7 +154,7 @@ function renderControls(state) {
       <button class="btn btn--danger" type="button" onclick="handleTakePenalty()">
         Strafe aufnehmen (${state.pendingDraw} Karten)
       </button>
-      <p class="controls__hint">Oder lege eine passende Draw-Karte zum Stapeln.</p>
+      <p class="controls__hint">Oder lege eine passende Zieh-Karte zum Stapeln.</p>
     `;
   }
 
@@ -173,8 +173,13 @@ function renderControls(state) {
 }
 
 function buildStatusText(state) {
+  const history =
+    state.actionHistory && state.actionHistory.length > 0
+      ? state.actionHistory.join(" ")
+      : state.lastAction;
+
   if (state.phase === PHASES.ROUND_OVER) {
-    if (state.lastAction) return state.lastAction;
+    if (history) return history;
     return state.winnerIndex === HUMAN_PLAYER_INDEX
       ? "Du hast gewonnen!"
       : `${state.players[state.winnerIndex].name} gewinnt.`;
@@ -188,7 +193,7 @@ function buildStatusText(state) {
   } else if (state.pendingDraw > 0) {
     turnText = player.isBot
       ? `${player.name} reagiert auf ${state.pendingDraw} Strafkarten …`
-      : `Offene Strafe: ${state.pendingDraw} Karten. Stapel eine Draw-Karte oder nimm die Strafe auf.`;
+      : `Offene Strafe: ${state.pendingDraw} Karten. Stapel eine Zieh-Karte oder nimm die Strafe auf.`;
   } else if (player.isBot) {
     turnText = `${player.name} ist dran …`;
   } else if (state.drawnCardId) {
@@ -197,13 +202,16 @@ function buildStatusText(state) {
     turnText = "Du bist dran.";
   }
 
-  return state.lastAction ? `${state.lastAction} ${turnText}` : turnText;
+  return history ? `${history} ${turnText}` : turnText;
 }
 
 function renderTresBanner(state) {
   const banner = document.getElementById("tres-banner");
   const isOpen = Boolean(state.tres);
   banner.hidden = !isOpen;
+  document
+    .getElementById("game-screen")
+    .classList.toggle("game-screen--tres-open", isOpen);
   if (isOpen) {
     const button = document.getElementById("tres-button");
     if (button && document.activeElement !== button) {

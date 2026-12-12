@@ -824,6 +824,11 @@ button {
   transition: transform 0.1s linear;
 }
 
+/* Reserve room above the fixed banner so no hand card is covered. */
+.game-screen--tres-open .hand-area {
+  padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+}
+
 /* ============================================================
    Overlays
    ============================================================ */
@@ -1052,6 +1057,10 @@ button {
   .tres-banner__button {
     grid-column: 1 / -1;
     min-height: 48px;
+  }
+
+  .game-screen--tres-open .hand-area {
+    padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px));
   }
 }
 
