@@ -12,3 +12,8 @@
 - Regel-Overlay „Wie spielt man?“ und handfreundliches, responsives Filz-Tisch-Design.
 - Automatische Anzeige-Sortierung der eigenen Hand nach Farbe und Wert.
 - Klare Bot-Kartenrückseiten ohne doppelt wirkende Innenkante; gesperrter „Karte ziehen“-Button ist sichtbar ausgegraut.
+- „Tres!“-Ruf: Nach der vorletzten Karte läuft ein 3-Sekunden-Countdown mit prominentem Ruf-Button; vergessen kostet 2 Strafkarten.
+- Bots spielen taktischer (Sonderkarten zuerst, eigene Hauptfarbe halten, Draw-Karten stapeln) und rufen „Tres!“ automatisch.
+- Statuszeile meldet Züge im Klartext, z. B. „Bot 1 legt Rot 7.“
+- Accessibility: Tastaturbedienung, `aria-live`-Ansagen, sichtbarer Fokus, Farbsymbole, Kontrast und eine beschriftete Ablage.
+- Design-Politur für Tres-Banner, Buttons, Overlays und mobile Ansicht.

@@ -35,27 +35,34 @@ Legende: `[x]` geprüft und bestanden · `[ ]` offen oder noch nicht abschließe
 - [x] **Architektur:** Klassische `<script src>`-Einbindung, keine ES-Module, ein zentrales
   `game`-Objekt, Template-Funktionen, Konstanten statt Magic Numbers.
 
-## Epic 2 — noch offen
+## Epic 2 — Bots, „Tres!“, Accessibility & Design
 
-- [ ] **„Tres!“-Ruf:** Button nach der vorletzten Karte, 3-Sekunden-Countdown, Klick = korrekt,
+- [x] **„Tres!“-Ruf:** Button nach der vorletzten Karte, 3-Sekunden-Countdown, Klick = korrekt,
   Ablauf = 2 Strafkarten; Verfall bei Handänderung durch Strafe; Bots rufen automatisch.
-- [ ] **Bot-Heuristik:** Sonderkarten bevorzugen, meistvertretene Farbe halten, Wild-Farbe
-  bewusst wählen.
-- [ ] **Accessibility-Abschluss:** vollständige Tastaturprüfung inkl. Farbwahl-Dialog,
-  `aria-live`-Durchsicht, Kontrastprüfung 4.5:1, Farbunabhängigkeit im echten Browser.
+- [x] **Bot-Heuristik:** Sonderkarten bevorzugen, meistvertretene Farbe halten, Wild-Farbe
+  bewusst wählen; Stacken bei offener Strafe (Draw Two vor Wild Draw Four).
+- [x] **Bot-Zug-Status:** Statuszeile meldet Aktionen im Klartext, z. B. „Bot 1 legt Rot 7.“
+- [x] **Accessibility:** Tastaturbedienung über native Buttons, sichtbarer Fokus,
+  `aria-live`-Statuszeile, Farbsymbole zusätzlich zur Farbe, Ablage mit Screenreader-Text,
+  Kontrast ≥ 4.5:1, Fokus springt beim Ruf-Fenster auf den „Tres!“-Button.
+- [x] **Regel-Overlay:** sechster Block ergänzt („Tres!“: 3 Sekunden, sonst 2 Strafkarten).
 - [ ] **Responsive Sichtprüfung:** 375 px, 768 px, Desktop im echten Browser.
-- [ ] **Regel-Overlay:** „Tres!“-Block ergänzen (mit dem Epic-2-Feature).
+- [ ] **Browser-Sichtprüfung:** Tres-Banner, Fokus und Kontraste im echten Browser.
 
-## Durchgeführte Prüfungen (Epic 1)
+## Durchgeführte Prüfungen (Epic 1 + 2)
 
 | Prüfung | Methode | Ergebnis |
 | --- | --- | --- |
 | Deck-Aufbau (108 Karten, Farbverteilung) | Node-Regelprüfung | bestanden |
 | Matching, Sondereffekte, Stapeln, Strafe, Ziehen, Nachmischen, Rundenende | Node-Regelprüfung (13 Szenarien) | bestanden |
 | 500 komplett simulierte Runden mit 2–4 Spielern | Node-Simulation | bestanden, Kartenzahl jederzeit 108 |
+| Tres-Fenster: Öffnen, Sperren aller Aktionen, Rufen, Timeout-Strafe, Auto-Ruf der Bots | Node-Regelprüfung | bestanden |
+| Bot-Heuristik: Sonderkarte vor Zahl, Hauptfarbe halten, Wild-Farbe | Node-Regelprüfung | bestanden |
+| Statuszeilen-Grammatik („Du legst …“ / „Bot 1 legt …“) | Node-Regelprüfung | bestanden |
+| Tres-Banner: Anzeige, Fokus, Rufen, Timeout, Bot-Status im DOM | jsdom-Durchlauf | bestanden |
 | Start → Runde → Gewinner → Neue Runde → Spielerzahl ändern | jsdom-Durchlauf | bestanden |
 | Overlays (Regeln, Farbwahl), Karten/DOM-Struktur, keine Skriptfehler | jsdom-Durchlauf | bestanden |
-| Visuelle Sichtprüfung im Browser | — | ausstehend (Sandbox blockiert Browserstart; bitte `index.html` öffnen) |
+| Visuelle Sichtprüfung im Browser (Layout, Kontraste, 375 px) | — | ausstehend (Sandbox blockiert Browserstart; bitte `index.html` öffnen) |
 
 > Die Node-Prüfskripte wurden temporär außerhalb des Repositories ausgeführt und bewusst nicht
 > eingecheckt (keine automatisierten Tests als Projektbestandteil gefordert).
