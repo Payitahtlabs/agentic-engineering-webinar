@@ -30,6 +30,6 @@ docs/adr/             Architektur-Entscheidungen
 
 ## Status
 
-Epic 1 (Spielkern & Regeln) und Epic 2 („Tres!“-Ruf, Bot-Heuristik, Bot-Zug-Status,
-Accessibility-Durchgang, Design-Politur) sind umgesetzt. Epic 3 bleibt offen und startet
-später über `/plan-custom-epic`.
+Epic 1 (Spielkern & Regeln), Epic 2 („Tres!“-Ruf, Bot-Heuristik, Bot-Zug-Status,
+Accessibility-Durchgang, Design-Politur) und Epic 3 (Bot-Schwierigkeitsgrade Leicht/Mittel/Schwer)
+sind umgesetzt.
