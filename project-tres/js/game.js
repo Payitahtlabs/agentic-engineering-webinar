@@ -1,0 +1,342 @@
+/**
+ * Game rules for "tres".
+ * State lives in one plain object. Functions mutate the state and return a
+ * small result object; rendering lives in ui.js, wiring in main.js.
+ * No DOM access in this file.
+ */
+
+const HAND_SIZE = 7;
+const MIN_BOTS = 1;
+const MAX_BOTS = 3;
+const HUMAN_PLAYER_INDEX = 0;
+const BOT_NAMES = ["Bot 1", "Bot 2", "Bot 3"];
+
+const PHASES = Object.freeze({
+  PLAYING: "playing",
+  ROUND_OVER: "round-over",
+});
+
+/**
+ * Creates a fresh round: shuffled deck, 7 cards per player and an open
+ * starting card that is guaranteed to be a number card.
+ */
+function createGame(botCount) {
+  const count = Math.min(MAX_BOTS, Math.max(MIN_BOTS, Number(botCount) || 2));
+  const players = [
+    { id: "human", name: "Du", isBot: false, hand: [] },
+  ];
+  for (let i = 0; i < count; i += 1) {
+    players.push({ id: `bot-${i + 1}`, name: BOT_NAMES[i], isBot: true, hand: [] });
+  }
+
+  let deck = shuffled(createDeck());
+  let startCard = null;
+  while (startCard === null || startCard.type !== CARD_TYPES.NUMBER) {
+    startCard = deck.pop();
+    if (startCard.type !== CARD_TYPES.NUMBER) {
+      deck.push(startCard);
+      deck = shuffled(deck);
+      startCard = null;
+    }
+  }
+
+  for (const player of players) {
+    for (let i = 0; i < HAND_SIZE; i += 1) {
+      player.hand.push(deck.pop());
+    }
+  }
+
+  return {
+    players,
+    drawPile: deck,
+    discardPile: [startCard],
+    currentColor: startCard.color,
+    currentPlayerIndex: HUMAN_PLAYER_INDEX,
+    direction: 1,
+    pendingDraw: 0,
+    pendingTopType: null,
+    phase: PHASES.PLAYING,
+    winnerIndex: null,
+    hasDrawnThisTurn: false,
+    drawnCardId: null,
+    selectedWildCardId: null,
+  };
+}
+
+function getCurrentPlayer(state) {
+  return state.players[state.currentPlayerIndex];
+}
+
+function getTopCard(state) {
+  return state.discardPile[state.discardPile.length - 1];
+}
+
+function nextPlayerIndex(state, steps) {
+  const count = state.players.length;
+  return ((state.currentPlayerIndex + state.direction * steps) % count + count) % count;
+}
+
+function advanceTurn(state, steps) {
+  state.currentPlayerIndex = nextPlayerIndex(state, steps);
+  state.hasDrawnThisTurn = false;
+  state.drawnCardId = null;
+}
+
+function isWildCard(card) {
+  return card.type === CARD_TYPES.WILD || card.type === CARD_TYPES.WILD_DRAW_FOUR;
+}
+
+/** During an open penalty only equal or higher draw cards may be stacked. */
+function canStackCard(state, card) {
+  if (!isDrawCard(card)) return false;
+  if (state.pendingTopType === CARD_TYPES.WILD_DRAW_FOUR) {
+    return card.type === CARD_TYPES.WILD_DRAW_FOUR;
+  }
+  return true;
+}
+
+/** A card may be played given the top card, current color and open penalty. */
+function isPlayable(state, card) {
+  if (state.pendingDraw > 0) {
+    return canStackCard(state, card);
+  }
+
+  const top = getTopCard(state);
+
+  if (isWildCard(card)) return true;
+  if (card.color === state.currentColor) return true;
+
+  if (card.type === CARD_TYPES.NUMBER && top.type === CARD_TYPES.NUMBER) {
+    return card.value === top.value;
+  }
+
+  return card.type !== CARD_TYPES.NUMBER && card.type === top.type;
+}
+
+function canPlayAnyCard(state, player) {
+  return player.hand.some((card) => isPlayable(state, card));
+}
+
+/** One card from the draw pile; reshuffles the discard pile when empty. */
+function drawOneCard(state) {
+  if (state.drawPile.length === 0) {
+    const topCard = state.discardPile[state.discardPile.length - 1];
+    const rest = state.discardPile.slice(0, -1);
+    if (rest.length === 0) return null;
+    state.drawPile = shuffled(rest);
+    state.discardPile = [topCard];
+  }
+  return state.drawPile.pop() || null;
+}
+
+function drawMany(state, player, amount) {
+  const drawn = [];
+  for (let i = 0; i < amount; i += 1) {
+    const card = drawOneCard(state);
+    if (card === null) break;
+    player.hand.push(card);
+    drawn.push(card);
+  }
+  return drawn;
+}
+
+/**
+ * Plays a card for the current player.
+ * Wild cards without `chosenColor` return `needsColor: true` and wait for
+ * chooseColor(); everything else is resolved immediately.
+ */
+function playCard(state, cardId, chosenColor) {
+  if (state.phase !== PHASES.PLAYING) {
+    return { ok: false, reason: "round-over" };
+  }
+  if (state.selectedWildCardId !== null && state.selectedWildCardId !== cardId) {
+    return { ok: false, reason: "color-choice-pending" };
+  }
+
+  const player = getCurrentPlayer(state);
+  const card = player.hand.find((candidate) => candidate.id === cardId);
+  if (!card) {
+    return { ok: false, reason: "not-in-hand" };
+  }
+  if (state.drawnCardId !== null && card.id !== state.drawnCardId) {
+    return { ok: false, reason: "only-drawn-card" };
+  }
+  if (state.pendingDraw > 0 ? !canStackCard(state, card) : !isPlayable(state, card)) {
+    return { ok: false, reason: "not-playable" };
+  }
+
+  if (isWildCard(card) && !PLAYABLE_COLORS.includes(chosenColor)) {
+    state.selectedWildCardId = card.id;
+    return { ok: true, needsColor: true, card };
+  }
+
+  const wasPenalty = state.pendingDraw > 0;
+  state.selectedWildCardId = null;
+  state.drawnCardId = null;
+  state.hasDrawnThisTurn = false;
+
+  player.hand = player.hand.filter((candidate) => candidate.id !== card.id);
+  state.discardPile.push(card);
+  state.currentColor = isWildCard(card) ? chosenColor : card.color;
+
+  // Playing the last card wins immediately; an open penalty expires.
+  if (player.hand.length === 0) {
+    state.phase = PHASES.ROUND_OVER;
+    state.winnerIndex = state.currentPlayerIndex;
+    state.pendingDraw = 0;
+    state.pendingTopType = null;
+    return { ok: true, card, won: true };
+  }
+
+  if (wasPenalty) {
+    state.pendingDraw += drawValue(card);
+    state.pendingTopType = card.type;
+    advanceTurn(state, 1);
+    return { ok: true, card, stacked: true };
+  }
+
+  switch (card.type) {
+    case CARD_TYPES.SKIP:
+      advanceTurn(state, 2);
+      break;
+    case CARD_TYPES.REVERSE:
+      state.direction *= -1;
+      advanceTurn(state, state.players.length === 2 ? 2 : 1);
+      break;
+    case CARD_TYPES.DRAW_TWO:
+      state.pendingDraw = 2;
+      state.pendingTopType = CARD_TYPES.DRAW_TWO;
+      advanceTurn(state, 1);
+      break;
+    case CARD_TYPES.WILD_DRAW_FOUR:
+      state.pendingDraw = 4;
+      state.pendingTopType = CARD_TYPES.WILD_DRAW_FOUR;
+      advanceTurn(state, 1);
+      break;
+    default:
+      advanceTurn(state, 1);
+      break;
+  }
+
+  return { ok: true, card };
+}
+
+/** Completes a wild card play after the color was picked. */
+function chooseColor(state, color) {
+  if (state.selectedWildCardId === null) {
+    return { ok: false, reason: "no-wild-pending" };
+  }
+  if (!PLAYABLE_COLORS.includes(color)) {
+    return { ok: false, reason: "invalid-color" };
+  }
+  const cardId = state.selectedWildCardId;
+  state.selectedWildCardId = null;
+  return playCard(state, cardId, color);
+}
+
+/**
+ * Draws one card. Only allowed without an open penalty and when no card in
+ * hand is playable. Returns whether the drawn card may be played immediately.
+ */
+function drawCard(state) {
+  if (state.phase !== PHASES.PLAYING) return { ok: false, reason: "round-over" };
+  if (state.selectedWildCardId !== null) return { ok: false, reason: "color-choice-pending" };
+  if (state.pendingDraw > 0) return { ok: false, reason: "penalty-open" };
+  if (state.hasDrawnThisTurn) return { ok: false, reason: "already-drawn" };
+
+  const player = getCurrentPlayer(state);
+  if (canPlayAnyCard(state, player)) return { ok: false, reason: "must-play" };
+
+  const card = drawOneCard(state);
+  state.hasDrawnThisTurn = true;
+
+  if (card === null) {
+    state.drawnCardId = null;
+    return { ok: true, card: null, playable: false };
+  }
+
+  player.hand.push(card);
+  const playable = isPlayable(state, card);
+  state.drawnCardId = playable ? card.id : null;
+  return { ok: true, card, playable };
+}
+
+/** Ends the turn after drawing a card that cannot be played. */
+function endTurnAfterDraw(state) {
+  if (!state.hasDrawnThisTurn) return { ok: false, reason: "no-draw" };
+  advanceTurn(state, 1);
+  return { ok: true };
+}
+
+/** The player takes the accumulated penalty cards and the turn ends. */
+function takePenalty(state) {
+  if (state.phase !== PHASES.PLAYING) return { ok: false, reason: "round-over" };
+  if (state.selectedWildCardId !== null) return { ok: false, reason: "color-choice-pending" };
+  if (state.pendingDraw === 0) return { ok: false, reason: "no-penalty" };
+
+  const player = getCurrentPlayer(state);
+  const amount = state.pendingDraw;
+  const drawn = drawMany(state, player, amount);
+
+  state.pendingDraw = 0;
+  state.pendingTopType = null;
+  advanceTurn(state, 1);
+
+  return { ok: true, drawn, amount };
+}
+
+/** Most frequent color in the bot's own hand, used as its wild choice. */
+function pickBotColor(player) {
+  const counts = {};
+  for (const color of PLAYABLE_COLORS) counts[color] = 0;
+  for (const card of player.hand) {
+    if (counts[card.color] !== undefined) counts[card.color] += 1;
+  }
+  let best = PLAYABLE_COLORS[0];
+  for (const color of PLAYABLE_COLORS) {
+    if (counts[color] > counts[best]) best = color;
+  }
+  return best;
+}
+
+/**
+ * Performs exactly one bot action. main.js calls this repeatedly with a
+ * visible delay between turns.
+ */
+function playBotTurn(state) {
+  if (state.phase !== PHASES.PLAYING) return { ok: false, reason: "round-over" };
+  const player = getCurrentPlayer(state);
+  if (!player.isBot) return { ok: false, reason: "not-a-bot" };
+
+  if (state.pendingDraw > 0) {
+    const stackable = player.hand
+      .filter((card) => canStackCard(state, card))
+      .sort((a, b) => drawValue(a) - drawValue(b));
+
+    if (stackable.length > 0) {
+      const card = stackable[0];
+      const color = isWildCard(card) ? pickBotColor(player) : undefined;
+      return playCard(state, card.id, color);
+    }
+
+    const result = takePenalty(state);
+    return { ...result, action: "penalty" };
+  }
+
+  const playable = player.hand.filter((card) => isPlayable(state, card));
+  if (playable.length > 0) {
+    const card = playable[0];
+    const color = isWildCard(card) ? pickBotColor(player) : undefined;
+    return playCard(state, card.id, color);
+  }
+
+  const drawResult = drawCard(state);
+  if (drawResult.card && drawResult.playable) {
+    const color = isWildCard(drawResult.card) ? pickBotColor(player) : undefined;
+    const playResult = playCard(state, drawResult.card.id, color);
+    return { ...playResult, action: "draw-and-play" };
+  }
+
+  endTurnAfterDraw(state);
+  return { ...drawResult, action: "draw-and-pass" };
+}

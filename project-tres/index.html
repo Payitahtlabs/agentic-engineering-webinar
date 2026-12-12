@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="tres — ein Kartenspiel-Duell gegen 1 bis 3 Bots." />
+    <title>tres — Kartenfarben-Duell</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <section class="screen start-screen" id="start-screen" aria-labelledby="start-title">
+        <div class="start-screen__inner">
+          <p class="eyebrow">Kartenfarben-Duell</p>
+          <h1 class="brand" id="start-title">tres<span class="brand__dot" aria-hidden="true">.</span></h1>
+          <p class="tagline">
+            Wer zuerst alle Karten loswird, gewinnt. Tritt gegen 1–3 Bots an.
+          </p>
+
+          <div class="start-card">
+            <fieldset class="bot-picker">
+              <legend>Wie viele Bots spielen mit?</legend>
+              <div class="segmented" id="bot-count-options">
+                <label class="segmented__option">
+                  <input type="radio" name="bot-count" value="1" />
+                  <span>1 Bot</span>
+                </label>
+                <label class="segmented__option">
+                  <input type="radio" name="bot-count" value="2" checked />
+                  <span>2 Bots</span>
+                </label>
+                <label class="segmented__option">
+                  <input type="radio" name="bot-count" value="3" />
+                  <span>3 Bots</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <button class="btn btn--primary btn--wide" id="start-button" type="button">
+              Spiel starten
+            </button>
+            <button class="btn btn--ghost btn--wide" id="start-rules-button" type="button">
+              Wie spielt man?
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen game-screen" id="game-screen" aria-labelledby="game-title" hidden>
+        <header class="game-header">
+          <h1 class="brand brand--small" id="game-title">tres<span class="brand__dot" aria-hidden="true">.</span></h1>
+          <p class="game-header__status" id="status-text" aria-live="polite"></p>
+          <div class="game-header__actions">
+            <button class="btn btn--ghost btn--small" id="game-rules-button" type="button">
+              Wie spielt man?
+            </button>
+          </div>
+        </header>
+
+        <main class="table" id="game-main">
+          <section class="opponents" id="opponents" aria-label="Gegner"></section>
+
+          <section class="table-center" aria-label="Tischmitte">
+            <div class="pile-block">
+              <div class="pile" id="draw-pile" aria-hidden="true"></div>
+              <span class="pile-label" id="draw-pile-label">Nachziehstapel</span>
+            </div>
+
+            <div class="pile-block pile-block--discard">
+              <div class="pile" id="discard-pile" aria-hidden="true"></div>
+              <span class="pile-label">Ablage</span>
+            </div>
+
+            <div class="table-info">
+              <div class="current-color" id="current-color"></div>
+              <div class="direction" id="direction" aria-hidden="true"></div>
+            </div>
+          </section>
+
+          <section class="hand-area" aria-labelledby="hand-heading">
+            <div class="hand-area__head">
+              <h2 class="hand-heading" id="hand-heading">Deine Hand</h2>
+              <span class="hand-count" id="hand-count"></span>
+            </div>
+            <div class="hand" id="hand" role="group" aria-labelledby="hand-heading"></div>
+            <div class="controls" id="controls"></div>
+          </section>
+        </main>
+      </section>
+    </div>
+
+    <div class="overlay" id="rules-overlay" hidden>
+      <div class="overlay__panel overlay__panel--wide" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+        <div class="overlay__head">
+          <h2 id="rules-title">So spielst du tres</h2>
+          <button class="btn btn--ghost btn--small overlay__close" type="button" data-close-overlay="rules-overlay">
+            Schließen
+          </button>
+        </div>
+        <div class="rules">
+          <section class="rules__block">
+            <h3>Ziel</h3>
+            <p>Wer zuerst keine Handkarten mehr hat, gewinnt die Runde.</p>
+          </section>
+          <section class="rules__block">
+            <h3>Karte passen</h3>
+            <p>
+              Du darfst eine Karte legen, die in <strong>Farbe</strong>, <strong>Zahl</strong> oder
+              <strong>Symbol</strong> zur obersten Ablagekarte passt. Bunte Karten passen immer.
+            </p>
+          </section>
+          <section class="rules__block">
+            <h3>Sonderkarten</h3>
+            <ul>
+              <li><strong>Aussetzen:</strong> Die nächste Person setzt aus.</li>
+              <li><strong>Richtungswechsel:</strong> Die Spielrichtung dreht sich. Bei zwei Spielern setzt die andere Person aus.</li>
+              <li><strong>Zieh zwei:</strong> Die nächste Person zieht 2 Karten und setzt aus.</li>
+              <li><strong>Farbwahl:</strong> Du bestimmst die neue Farbe.</li>
+              <li><strong>Farbwahl + zieh vier:</strong> Du bestimmst die Farbe, die nächste Person zieht 4 Karten und setzt aus.</li>
+            </ul>
+          </section>
+          <section class="rules__block">
+            <h3>Stapeln</h3>
+            <p>
+              Liegt eine Strafe vor, kannst du eine gleich hohe oder höhere Draw-Karte legen —
+              egal in welcher Farbe. Strafen addieren sich.
+              <strong>Zieh zwei passt nicht auf Farbwahl + zieh vier.</strong>
+            </p>
+          </section>
+          <section class="rules__block">
+            <h3>Ziehen</h3>
+            <p>
+              Ziehen ist nur erlaubt, wenn keine Karte passt. Passt die gezogene Karte, darfst du
+              sie sofort legen — sonst endet dein Zug.
+            </p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="color-overlay" hidden>
+      <div class="overlay__panel" role="dialog" aria-modal="true" aria-labelledby="color-title">
+        <h2 id="color-title">Welche Farbe?</h2>
+        <p class="overlay__hint">Wähle die Farbe, die als Nächstes gilt.</p>
+        <div class="color-choice" id="color-choice"></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="winner-overlay" hidden>
+      <div class="overlay__panel" role="dialog" aria-modal="true" aria-labelledby="winner-title">
+        <p class="eyebrow" id="winner-eyebrow">Runde beendet</p>
+        <h2 id="winner-title"></h2>
+        <p class="overlay__hint" id="winner-hint"></p>
+        <div class="winner-actions">
+          <button class="btn btn--primary" id="new-round-button" type="button">Neue Runde</button>
+          <button class="btn btn--ghost" id="change-players-button" type="button">Spielerzahl ändern</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/cards.js"></script>
+    <script src="js/game.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>
