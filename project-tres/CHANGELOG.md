@@ -30,3 +30,4 @@
 
 - „Spiel beenden“ im Spielkopf bricht die laufende Runde nach einer Bestätigung ab und kehrt zum Startbildschirm zurück.
 - Beim Abbruch werden laufende Bot- und „Tres!“-Timer gestoppt.
+- Spielkopf-Politur: Statuszeile auf Desktop wieder mittig; die beiden Header-Buttons stehen auf schmalen Bildschirmen kompakt nebeneinander.
