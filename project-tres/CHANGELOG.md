@@ -17,3 +17,11 @@
 - Statuszeile meldet die letzten beiden Züge im Klartext, z. B. „Bot 1 legt Rot 7. Bot 2 zieht eine Karte.“
 - Accessibility: Tastaturbedienung, `aria-live`-Ansagen, sichtbarer Fokus, Farbsymbole, Kontrast und eine beschriftete Ablage.
 - Design-Politur für Tres-Banner, Buttons, Overlays und mobile Ansicht.
+
+## [2026-12-12] — Epic 3
+
+- Drei Bot-Schwierigkeitsgrade (Leicht, Mittel, Schwer) auf dem Startbildschirm wählbar, Default Mittel.
+- Leicht spielt zufällig, Mittel verhält sich wie bisher, Schwer greift Gegner mit wenigen Karten gezielt an.
+- Die gewählte Stufe steht während der Partie im Spielkopf und bleibt bei „Neue Runde“ erhalten.
+- Die Stapel-Regel (Zieh zwei vor Farbwahl + zieh vier) gilt in allen Stufen unverändert.
+- Schmale Bildschirme (375 px) scrollen nicht mehr seitlich; die Handkartenanzeige bleibt vollständig sichtbar.

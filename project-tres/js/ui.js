@@ -272,6 +272,8 @@ function renderGame(state) {
   document.getElementById("hand").innerHTML = renderHand(state);
   document.getElementById("hand-count").textContent = cardCountLabel(human.hand.length);
   document.getElementById("controls").innerHTML = renderControls(state);
+  document.getElementById("bot-level-text").textContent =
+    `Bots: ${difficultyLabel(state.difficulty)}`;
   document.getElementById("status-text").textContent = buildStatusText(state);
   renderTresBanner(state);
 

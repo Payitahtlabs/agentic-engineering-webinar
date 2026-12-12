@@ -302,6 +302,23 @@ button {
   margin: 0 auto;
 }
 
+.game-header__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.game-header__level {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
 .game-header__status {
   margin: 0;
   padding: var(--space-2) var(--space-4);
@@ -322,6 +339,7 @@ button {
 .table {
   display: grid;
   grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   gap: var(--space-4);
   width: min(100%, 1040px);
@@ -1006,7 +1024,7 @@ button {
     grid-area: title;
   }
 
-  .game-header__status {
+  .game-header__center {
     grid-area: status;
   }
 
