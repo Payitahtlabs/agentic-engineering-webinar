@@ -36,6 +36,24 @@
               </div>
             </fieldset>
 
+            <fieldset class="bot-picker">
+              <legend>Bot-Stufe</legend>
+              <div class="segmented" id="bot-level-options">
+                <label class="segmented__option">
+                  <input type="radio" name="bot-level" value="easy" />
+                  <span>Leicht</span>
+                </label>
+                <label class="segmented__option">
+                  <input type="radio" name="bot-level" value="medium" checked />
+                  <span>Mittel</span>
+                </label>
+                <label class="segmented__option">
+                  <input type="radio" name="bot-level" value="hard" />
+                  <span>Schwer</span>
+                </label>
+              </div>
+            </fieldset>
+
             <button class="btn btn--primary btn--wide" id="start-button" type="button">
               Spiel starten
             </button>
@@ -49,7 +67,10 @@
       <section class="screen game-screen" id="game-screen" aria-labelledby="game-title" hidden>
         <header class="game-header">
           <h1 class="brand brand--small" id="game-title">tres<span class="brand__dot" aria-hidden="true">.</span></h1>
-          <p class="game-header__status" id="status-text" aria-live="polite" tabindex="-1"></p>
+          <div class="game-header__center">
+            <p class="game-header__level" id="bot-level-text"></p>
+            <p class="game-header__status" id="status-text" aria-live="polite" tabindex="-1"></p>
+          </div>
           <div class="game-header__actions">
             <button class="btn btn--ghost btn--small" id="game-rules-button" type="button">
               Wie spielt man?

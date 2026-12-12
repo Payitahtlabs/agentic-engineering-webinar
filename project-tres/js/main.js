@@ -12,6 +12,7 @@ const TRES_TICK_MS = 100;
 const app = {
   game: null,
   botCount: DEFAULT_BOT_COUNT,
+  difficulty: DEFAULT_DIFFICULTY,
   botTimer: null,
   tresTimer: null,
   tresTick: null,
@@ -22,11 +23,17 @@ function readSelectedBotCount() {
   return selected ? Number(selected.value) : DEFAULT_BOT_COUNT;
 }
 
-function startGame(botCount) {
+function readSelectedDifficulty() {
+  const selected = document.querySelector('input[name="bot-level"]:checked');
+  return selected ? selected.value : DEFAULT_DIFFICULTY;
+}
+
+function startGame(botCount, difficulty) {
   clearTimeout(app.botTimer);
   clearTresWatchers();
   app.botCount = botCount;
-  app.game = createGame(botCount);
+  app.difficulty = normalizeDifficulty(difficulty);
+  app.game = createGame(botCount, app.difficulty);
   closeAllOverlays();
   showScreen("game");
   renderGame(app.game);
@@ -34,7 +41,7 @@ function startGame(botCount) {
 }
 
 function newRound() {
-  startGame(app.botCount);
+  startGame(app.botCount, app.difficulty);
 }
 
 function backToStart() {
@@ -233,7 +240,7 @@ function openRules() {
 
 function attachStaticListeners() {
   document.getElementById("start-button").addEventListener("click", () => {
-    startGame(readSelectedBotCount());
+    startGame(readSelectedBotCount(), readSelectedDifficulty());
   });
   document.getElementById("start-rules-button").addEventListener("click", openRules);
   document.getElementById("game-rules-button").addEventListener("click", openRules);
