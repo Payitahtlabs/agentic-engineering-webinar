@@ -25,3 +25,8 @@
 - Die gewählte Stufe steht während der Partie im Spielkopf und bleibt bei „Neue Runde“ erhalten.
 - Die Stapel-Regel (Zieh zwei vor Farbwahl + zieh vier) gilt in allen Stufen unverändert.
 - Schmale Bildschirme (375 px) scrollen nicht mehr seitlich; die Handkartenanzeige bleibt vollständig sichtbar.
+
+## [2026-12-12] — Spiel beenden
+
+- „Spiel beenden“ im Spielkopf bricht die laufende Runde nach einer Bestätigung ab und kehrt zum Startbildschirm zurück.
+- Beim Abbruch werden laufende Bot- und „Tres!“-Timer gestoppt.

@@ -52,6 +52,13 @@ function backToStart() {
   showScreen("start");
 }
 
+/** Leaves the running round after a short confirmation. */
+function handleQuitGame() {
+  if (!app.game) return;
+  if (!window.confirm("Runde wirklich abbrechen?")) return;
+  backToStart();
+}
+
 /** Restores keyboard focus after the hand/controls were re-rendered. */
 function restoreGameFocus(hadFocusInsideGame) {
   if (!hadFocusInsideGame) return;
@@ -244,6 +251,7 @@ function attachStaticListeners() {
   });
   document.getElementById("start-rules-button").addEventListener("click", openRules);
   document.getElementById("game-rules-button").addEventListener("click", openRules);
+  document.getElementById("quit-game-button").addEventListener("click", handleQuitGame);
   document.getElementById("new-round-button").addEventListener("click", newRound);
   document.getElementById("change-players-button").addEventListener("click", backToStart);
 
