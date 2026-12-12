@@ -149,6 +149,9 @@ function playCard(state, cardId, chosenColor) {
   if (state.phase !== PHASES.PLAYING) {
     return { ok: false, reason: "round-over" };
   }
+  if (state.selectedWildCardId !== null && state.selectedWildCardId !== cardId) {
+    return { ok: false, reason: "color-choice-pending" };
+  }
 
   const player = getCurrentPlayer(state);
   const card = player.hand.find((candidate) => candidate.id === cardId);
@@ -237,6 +240,7 @@ function chooseColor(state, color) {
  */
 function drawCard(state) {
   if (state.phase !== PHASES.PLAYING) return { ok: false, reason: "round-over" };
+  if (state.selectedWildCardId !== null) return { ok: false, reason: "color-choice-pending" };
   if (state.pendingDraw > 0) return { ok: false, reason: "penalty-open" };
   if (state.hasDrawnThisTurn) return { ok: false, reason: "already-drawn" };
 
@@ -267,6 +271,7 @@ function endTurnAfterDraw(state) {
 /** The player takes the accumulated penalty cards and the turn ends. */
 function takePenalty(state) {
   if (state.phase !== PHASES.PLAYING) return { ok: false, reason: "round-over" };
+  if (state.selectedWildCardId !== null) return { ok: false, reason: "color-choice-pending" };
   if (state.pendingDraw === 0) return { ok: false, reason: "no-penalty" };
 
   const player = getCurrentPlayer(state);
