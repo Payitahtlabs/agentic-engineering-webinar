@@ -17,10 +17,11 @@ UI-Timer lebt.
   automatisch (Statuszeile: „Bot 1 ruft Tres!“).
 - `game.js` stellt `callTres()` und `failTres()` bereit; `failTres()` zieht 2 Strafkarten.
   Alle Aktionen (`playCard`, `drawCard`, `takePenalty`, `endTurnAfterDraw`, Bot-Züge) sind
-  gesperrt, solange ein Fenster offen ist.
+  gesperrt, solange ein Fenster offen ist. `callTres()` prüft beim Auflösen die aktuelle
+  Handkartenzahl und lässt den Ruf verfallen, falls sie nicht mehr 1 ist — eine fremde Strafe
+  kann wegen der 3-Sekunden-Sperre nicht vorher dazwischenkommen.
 - Der 3-Sekunden-Timer, der Countdown und die Fokus-Setzung auf den „Tres!“-Button liegen in
   `main.js` (UI-Takt). Der Spielzustand bleibt dadurch testbar, ohne auf Timer zu warten.
-- `clearTresOnHandChange()` lässt den Ruf verfallen, falls sich die Handkartenzahl doch ändert.
 
 ## Konsequenzen
 - Regeln und Ablauf sind ohne Browser prüfbar (Fenster öffnen, blockieren, rufen, Strafkarten).

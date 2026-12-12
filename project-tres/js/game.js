@@ -169,12 +169,6 @@ function openTresIfNeeded(state, playerIndex) {
   }
 }
 
-function clearTresOnHandChange(state, player) {
-  if (!state.tres) return;
-  if (state.players[state.tres.playerIndex] !== player) return;
-  if (player.hand.length !== TRES_HAND_SIZE) state.tres = null;
-}
-
 /** One card from the draw pile; reshuffles the discard pile when empty. */
 function drawOneCard(state) {
   if (state.drawPile.length === 0) {
@@ -354,7 +348,6 @@ function drawCard(state) {
 
   player.hand.push(card);
   state.lastAction = `${player.name} ${playerVerb(player, "zieht", "ziehst")} eine Karte.`;
-  clearTresOnHandChange(state, player);
   const playable = isPlayable(state, card);
   state.drawnCardId = playable ? card.id : null;
   return { ok: true, card, playable };
@@ -382,7 +375,6 @@ function takePenalty(state) {
   state.lastAction = `${player.name} ${playerVerb(player, "nimmt", "nimmst")} ${drawn.length} Strafkarten auf.`;
   state.pendingDraw = 0;
   state.pendingTopType = null;
-  clearTresOnHandChange(state, player);
   advanceTurn(state, 1);
 
   return { ok: true, drawn, amount };

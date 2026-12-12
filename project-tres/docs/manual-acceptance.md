@@ -38,7 +38,8 @@ Legende: `[x]` geprüft und bestanden · `[ ]` offen oder noch nicht abschließe
 ## Epic 2 — Bots, „Tres!“, Accessibility & Design
 
 - [x] **„Tres!“-Ruf:** Button nach der vorletzten Karte, 3-Sekunden-Countdown, Klick = korrekt,
-  Ablauf = 2 Strafkarten; Verfall bei Handänderung durch Strafe; Bots rufen automatisch.
+  Ablauf = 2 Strafkarten; beim Auflösen wird die Handkartenzahl geprüft (Ruf verfällt bei
+  Abweichung); Bots rufen automatisch.
 - [x] **Bot-Heuristik:** Sonderkarten bevorzugen, meistvertretene Farbe halten, Wild-Farbe
   bewusst wählen; Stacken bei offener Strafe (Draw Two vor Wild Draw Four).
 - [x] **Bot-Zug-Status:** Statuszeile meldet Aktionen im Klartext, z. B. „Bot 1 legt Rot 7.“

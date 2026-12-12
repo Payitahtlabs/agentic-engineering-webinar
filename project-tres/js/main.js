@@ -89,6 +89,7 @@ function startTresWatchers() {
     failTres(game);
     clearTresWatchers();
     renderGame(game);
+    restoreGameFocus(true);
     continueAfterHumanAction();
   }, TRES_WINDOW_MS);
 }
@@ -98,7 +99,11 @@ function handleTresCall() {
   if (!game || !game.tres) return;
 
   const result = callTres(game);
-  if (!result.ok) return;
+  if (!result.ok) {
+    clearTresWatchers();
+    renderGame(game);
+    return;
+  }
 
   clearTresWatchers();
   renderGame(game);
