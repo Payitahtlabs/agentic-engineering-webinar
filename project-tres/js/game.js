@@ -24,11 +24,37 @@ const PHASES = Object.freeze({
   ROUND_OVER: "round-over",
 });
 
+const DIFFICULTIES = Object.freeze({
+  EASY: "easy",
+  MEDIUM: "medium",
+  HARD: "hard",
+});
+
+const DEFAULT_DIFFICULTY = DIFFICULTIES.MEDIUM;
+
+const DIFFICULTY_INFO = Object.freeze({
+  [DIFFICULTIES.EASY]: { label: "Leicht" },
+  [DIFFICULTIES.MEDIUM]: { label: "Mittel" },
+  [DIFFICULTIES.HARD]: { label: "Schwer" },
+});
+
+/** Hard bots attack the next player once they are this close to winning. */
+const HARD_ATTACK_HAND_SIZE = 2;
+
+/** Falls back to the default for unknown values, e.g. from stale markup. */
+function normalizeDifficulty(value) {
+  return DIFFICULTY_INFO[value] ? value : DEFAULT_DIFFICULTY;
+}
+
+function difficultyLabel(value) {
+  return DIFFICULTY_INFO[normalizeDifficulty(value)].label;
+}
+
 /**
  * Creates a fresh round: shuffled deck, 7 cards per player and an open
  * starting card that is guaranteed to be a number card.
  */
-function createGame(botCount) {
+function createGame(botCount, difficulty) {
   const count = Math.min(MAX_BOTS, Math.max(MIN_BOTS, Number(botCount) || 2));
   const players = [
     { id: "human", name: "Du", isBot: false, hand: [] },
@@ -56,6 +82,7 @@ function createGame(botCount) {
 
   return {
     players,
+    difficulty: normalizeDifficulty(difficulty),
     drawPile: deck,
     discardPile: [startCard],
     currentColor: startCard.color,
@@ -422,11 +449,23 @@ function pickBotColor(player) {
   return best;
 }
 
+function randomItem(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+/** Wild color: random on easy, the most frequent own color otherwise. */
+function chooseBotColor(state, player) {
+  if (state.difficulty === DIFFICULTIES.EASY) {
+    return randomItem(PLAYABLE_COLORS);
+  }
+  return pickBotColor(player);
+}
+
 /**
- * Heuristic: play a non-wild action card first, then a number card in the
- * color the bot holds most, and keep wild cards as the last resort.
+ * Medium heuristic: play a non-wild action card first, then a number card in
+ * the color the bot holds most, and keep wild cards as the last resort.
  */
-function chooseBotCard(player, playable) {
+function chooseMediumBotCard(player, playable) {
   const actionCards = playable.filter(
     (card) => !isWildCard(card) && card.type !== CARD_TYPES.NUMBER
   );
@@ -452,6 +491,84 @@ function chooseBotCard(player, playable) {
 }
 
 /**
+ * Hard heuristic: attack the next player with a draw-two or skip while they
+ * are close to winning, otherwise keep action cards for later and play
+ * number cards. Wild draw four is reserved for hopeless hands or a target
+ * that is about to win. Only public information is used (own hand and the
+ * number of cards the other players hold).
+ */
+function chooseHardBotCard(state, player, playable) {
+  const target = state.players[nextPlayerIndex(state, 1)];
+  const targetIsClose = target.hand.length <= HARD_ATTACK_HAND_SIZE;
+
+  if (targetIsClose) {
+    const attackCards = playable
+      .filter(
+        (card) => card.type === CARD_TYPES.DRAW_TWO || card.type === CARD_TYPES.SKIP
+      )
+      .sort(
+        (a, b) =>
+          BOT_ACTION_PRIORITY.indexOf(a.type) - BOT_ACTION_PRIORITY.indexOf(b.type)
+      );
+    if (attackCards.length > 0) return attackCards[0];
+
+    const wildDrawFour = playable.find(
+      (card) => card.type === CARD_TYPES.WILD_DRAW_FOUR
+    );
+    if (wildDrawFour) return wildDrawFour;
+  }
+
+  const numberCards = playable.filter((card) => card.type === CARD_TYPES.NUMBER);
+  if (numberCards.length > 0) {
+    const favoriteColor = pickBotColor(player);
+    const favoriteColorCards = numberCards.filter(
+      (card) => card.color === favoriteColor
+    );
+    return (favoriteColorCards.length > 0 ? favoriteColorCards : numberCards)[0];
+  }
+
+  const actionCards = playable.filter(
+    (card) => !isWildCard(card) && card.type !== CARD_TYPES.NUMBER
+  );
+  if (actionCards.length > 0) {
+    return actionCards
+      .slice()
+      .sort(
+        (a, b) =>
+          BOT_ACTION_PRIORITY.indexOf(a.type) - BOT_ACTION_PRIORITY.indexOf(b.type)
+      )[0];
+  }
+
+  const plainWild = playable.find((card) => card.type === CARD_TYPES.WILD);
+  if (plainWild) return plainWild;
+
+  return playable[0];
+}
+
+function chooseBotCard(state, player, playable) {
+  if (state.difficulty === DIFFICULTIES.EASY) {
+    return randomItem(playable);
+  }
+  if (state.difficulty === DIFFICULTIES.HARD) {
+    return chooseHardBotCard(state, player, playable);
+  }
+  return chooseMediumBotCard(player, playable);
+}
+
+/**
+ * Plan rule: always stack when possible and prefer draw two over wild draw
+ * four. Easy picks randomly among the equally strong stackable cards.
+ */
+function chooseStackCard(state, stackable) {
+  const sorted = stackable.slice().sort((a, b) => drawValue(a) - drawValue(b));
+  if (state.difficulty === DIFFICULTIES.EASY) {
+    const lowestValue = drawValue(sorted[0]);
+    return randomItem(sorted.filter((card) => drawValue(card) === lowestValue));
+  }
+  return sorted[0];
+}
+
+/**
  * Performs exactly one bot action. main.js calls this repeatedly with a
  * visible delay between turns.
  */
@@ -462,13 +579,11 @@ function playBotTurn(state) {
   if (!player.isBot) return { ok: false, reason: "not-a-bot" };
 
   if (state.pendingDraw > 0) {
-    const stackable = player.hand
-      .filter((card) => canStackCard(state, card))
-      .sort((a, b) => drawValue(a) - drawValue(b));
+    const stackable = player.hand.filter((card) => canStackCard(state, card));
 
     if (stackable.length > 0) {
-      const card = stackable[0];
-      const color = isWildCard(card) ? pickBotColor(player) : undefined;
+      const card = chooseStackCard(state, stackable);
+      const color = isWildCard(card) ? chooseBotColor(state, player) : undefined;
       return playCard(state, card.id, color);
     }
 
@@ -478,14 +593,16 @@ function playBotTurn(state) {
 
   const playable = player.hand.filter((card) => isPlayable(state, card));
   if (playable.length > 0) {
-    const card = chooseBotCard(player, playable);
-    const color = isWildCard(card) ? pickBotColor(player) : undefined;
+    const card = chooseBotCard(state, player, playable);
+    const color = isWildCard(card) ? chooseBotColor(state, player) : undefined;
     return playCard(state, card.id, color);
   }
 
   const drawResult = drawCard(state);
   if (drawResult.card && drawResult.playable) {
-    const color = isWildCard(drawResult.card) ? pickBotColor(player) : undefined;
+    const color = isWildCard(drawResult.card)
+      ? chooseBotColor(state, player)
+      : undefined;
     const playResult = playCard(state, drawResult.card.id, color);
     return { ...playResult, action: "draw-and-play" };
   }
